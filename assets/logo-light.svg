@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 296 56" fill="none" role="img" aria-label="Qandar MCP Bridge">
+  <defs>
+    <linearGradient id="qmb-ll-q" x1="7" y1="18" x2="35" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00C16A" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+    <linearGradient id="qmb-ll-mcp" x1="29" y1="18" x2="57" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#059669" />
+      <stop offset="100%" stop-color="#0891B2" />
+    </linearGradient>
+    <linearGradient id="qmb-ll-span" x1="21" y1="32" x2="46" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00C16A" />
+      <stop offset="100%" stop-color="#0891B2" />
+    </linearGradient>
+    <linearGradient id="qmb-ll-txt" x1="150" y1="12" x2="270" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#059669" />
+      <stop offset="100%" stop-color="#0891B2" />
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(0 -0.16) scale(0.88)">
+    <path d="M33.58 38.14A14 14 0 1 1 33.58 25.86" stroke="url(#qmb-ll-q)" stroke-width="4.4" stroke-linecap="round" />
+    <path d="M30.42 25.86A14 14 0 1 1 30.42 38.14" stroke="url(#qmb-ll-mcp)" stroke-width="4" stroke-linecap="round" />
+    <line x1="21" y1="32" x2="43" y2="32" stroke="url(#qmb-ll-span)" stroke-width="3.6" stroke-linecap="round" />
+    <circle cx="21" cy="32" r="2.3" fill="#00C16A" />
+    <circle cx="43" cy="32" r="4" fill="url(#qmb-ll-span)" />
+  </g>
+
+  <text x="64" y="27" font-family="'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif" font-size="21" letter-spacing="-0.025em">
+    <tspan font-weight="700" fill="#0F172A">Qandar</tspan>
+    <tspan dx="4" font-weight="600" fill="url(#qmb-ll-txt)">MCP Bridge</tspan>
+  </text>
+  <text x="64" y="44" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="500" fill="#64748B" letter-spacing="0.01em">@qandar/mcp-bridge</text>
+</svg>

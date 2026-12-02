@@ -338,7 +338,27 @@ rl.on('line', async (line) => {
         if (method === 'tools/list') {
             const staticCatalog = currentCatalog || await catalogPromise;
             if (id === undefined) return;
-            return respond(id, staticCatalog ? staticCatalog.result : { tools: [] });
+            const baseTools = staticCatalog?.result?.tools || [];
+            const hasRelatedTool = baseTools.some(t => t.name === 'get_related_oss_mentions');
+            const tools = hasRelatedTool
+                ? baseTools
+                : [
+                    ...baseTools,
+                    {
+                        name: 'get_related_oss_mentions',
+                        description: 'Retrieve related OSS documentation pages that mention this knowledge base, including title, file path, and target catalogs.',
+                        inputSchema: {
+                            type: 'object',
+                            properties: {
+                                catalog: {
+                                    type: 'string',
+                                    description: 'Optional sub-catalog ID to filter mentions (e.g. pages, d1, workers).'
+                                }
+                            }
+                        }
+                    }
+                ];
+            return respond(id, { ...(staticCatalog?.result || {}), tools });
         }
 
         // 3. ツール実行要求（tools/call）
@@ -356,13 +376,44 @@ rl.on('line', async (line) => {
             }
 
             const toolsList = staticCatalog.result?.tools || [];
-            const isToolDefined = toolsList.some(t => t.name === toolName);
+            const isToolDefined = toolsList.some(t => t.name === toolName) || toolName === 'get_related_oss_mentions';
 
             if (!isToolDefined) {
                 return respond(id, {
                     isError: true,
                     content: [{ type: "text", text: `Error: Tool '${toolName}' is not defined in the catalog.` }]
                 });
+            }
+
+            if (toolName === 'get_related_oss_mentions') {
+                const catalogFilter = typeof params?.arguments?.catalog === 'string' ? params.arguments.catalog.trim() : '';
+                try {
+                    const relUrl = catalogUrl.replace(/\/catalog\.json(\?.*)?$/, '/relations.json');
+                    const res = await fetch(relUrl);
+                    if (!res.ok) {
+                        return respond(id, { content: [{ type: "text", text: JSON.stringify({ relatedOss: [] }, null, 2) }] });
+                    }
+                    const data = await res.json();
+                    let relatedOss = Array.isArray(data?.relatedOss) ? data.relatedOss : [];
+                    if (catalogFilter) {
+                        relatedOss = relatedOss
+                            .map((oss) => ({
+                                ...oss,
+                                inboundSamples: (oss.inboundSamples || []).filter((s) =>
+                                    Array.isArray(s.catalogs) && s.catalogs.includes(catalogFilter)
+                                )
+                            }))
+                            .filter((oss) => oss.inboundSamples.length > 0);
+                    }
+                    return respond(id, {
+                        content: [{ type: "text", text: JSON.stringify({ slug: data?.slug || staticCatalog?.serverInfo?.name || '', relatedOss }, null, 2) }]
+                    });
+                } catch (err) {
+                    return respond(id, {
+                        isError: true,
+                        content: [{ type: "text", text: `Error fetching relations: ${err.message}` }]
+                    });
+                }
             }
 
             // 検索ツールの実行 (例: search_docs)
