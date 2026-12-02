@@ -356,6 +356,23 @@ rl.on('line', async (line) => {
                                 }
                             }
                         }
+                    },
+                    {
+                        name: 'search_kb',
+                        description: 'Search or list documentation topics in any Qandar knowledge base by docId (e.g. actix-web-docs, drizzle-orm-docs, laravel-docs). Returns topic paths ready for get_*_docs.',
+                        inputSchema: {
+                            type: 'object',
+                            properties: {
+                                docId: {
+                                    type: 'string',
+                                    description: 'Target knowledge base docId (e.g. actix-web-docs, drizzle-orm-docs). Omit to list or search available docIds.'
+                                },
+                                query: {
+                                    type: 'string',
+                                    description: 'Optional search keyword to filter topics (or docIds when docId is omitted).'
+                                }
+                            }
+                        }
                     }
                 ];
             return respond(id, { ...(staticCatalog?.result || {}), tools });
@@ -376,7 +393,7 @@ rl.on('line', async (line) => {
             }
 
             const toolsList = staticCatalog.result?.tools || [];
-            const isToolDefined = toolsList.some(t => t.name === toolName) || toolName === 'get_related_oss_mentions';
+            const isToolDefined = toolsList.some(t => t.name === toolName) || toolName === 'get_related_oss_mentions' || toolName === 'search_kb';
 
             if (!isToolDefined) {
                 return respond(id, {
@@ -412,6 +429,64 @@ rl.on('line', async (line) => {
                     return respond(id, {
                         isError: true,
                         content: [{ type: "text", text: `Error fetching relations: ${err.message}` }]
+                    });
+                }
+            }
+
+            if (toolName === 'search_kb') {
+                const targetDocId = typeof params?.arguments?.docId === 'string' ? params.arguments.docId.trim() : '';
+                const queryStr = typeof params?.arguments?.query === 'string' ? params.arguments.query.trim().toLowerCase() : '';
+                if (!targetDocId) {
+                    const allDocIds = Array.from(new Set(defaultRoutes.map(r => r.refId).filter(Boolean)));
+                    const matchedIds = queryStr
+                        ? allDocIds.filter(d => d.toLowerCase().includes(queryStr))
+                        : allDocIds;
+                    return respond(id, {
+                        content: [{
+                            type: "text",
+                            text: JSON.stringify({
+                                totalKbs: allDocIds.length,
+                                matchedCount: matchedIds.length,
+                                docIds: matchedIds.slice(0, 50)
+                            }, null, 2)
+                        }]
+                    });
+                }
+                try {
+                    const targetCatalogUrl = `https://assets.qandar.com/${targetDocId}/catalog.json`;
+                    const res = await fetch(targetCatalogUrl);
+                    if (!res.ok) {
+                        return respond(id, { isError: true, content: [{ type: "text", text: `Error: Knowledge base '${targetDocId}' not found (HTTP ${res.status}).` }] });
+                    }
+                    const catData = await res.json();
+                    const items = Array.isArray(catData?.searchIndex) && catData.searchIndex.length > 0
+                        ? catData.searchIndex
+                        : (Array.isArray(catData?.catalog) ? catData.catalog : []);
+                    const filtered = queryStr
+                        ? items.filter((item) => {
+                            const hay = `${item.topic || ''} ${item.title || ''} ${item.description || ''}`.toLowerCase();
+                            return hay.includes(queryStr);
+                        })
+                        : items;
+                    const results = filtered.slice(0, queryStr ? 20 : 30).map((item) => ({
+                        topic: `${targetDocId}/docs/${item.topic}`,
+                        title: item.title || item.topic
+                    }));
+                    return respond(id, {
+                        content: [{
+                            type: "text",
+                            text: JSON.stringify({
+                                docId: targetDocId,
+                                totalTopics: items.length,
+                                matchedCount: filtered.length,
+                                results
+                            }, null, 2)
+                        }]
+                    });
+                } catch (err) {
+                    return respond(id, {
+                        isError: true,
+                        content: [{ type: "text", text: `Error searching KB '${targetDocId}': ${err.message}` }]
                     });
                 }
             }
