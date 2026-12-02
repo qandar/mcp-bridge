@@ -563,6 +563,9 @@ rl.on('line', async (line) => {
                     ? catalogUrl
                     : catalogUrl.substring(0, catalogUrl.lastIndexOf('/') + 1);
                 targetDocUrl = new URL(match.path, baseDirUrl).href;
+            } else if (/^[a-z0-9-]+\/docs\/.+/i.test(topicArg)) {
+                const normalizedDirect = topicArg.replace(/\.(mdx?|json)$/i, '');
+                targetDocUrl = new URL(`${normalizedDirect}.json`, serverOrigin + '/').href;
             } else {
                 // 2. 公式URL / 相対パスからの動的Prefix解決 (Qandarグローバル解決)
                 const resolved = await resolveDocByUrl(topicArg, staticCatalog);
